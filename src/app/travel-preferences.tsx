@@ -1,29 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
-const MOODS = [
-  "행복해요",
-  "설레요",
-  "사랑이 가득해요",
-  "활력이 넘쳐요",
-  "지쳤어요",
-  "답답해요",
-  "외로워요",
-  "마음이 복잡해요",
-  "호기심이 생겨요",
-  "평온해요",
-] as const;
-
-const REGIONS = [
-  "전국 어디든",
-  "수도권",
-  "강원도",
-  "충청도",
-  "전라도",
-  "경상도",
-  "제주도",
-] as const;
+import { MOODS, REGIONS, type Destination, type SearchResult } from "./travel";
 
 const TONES = [
   {
@@ -166,10 +145,12 @@ const groups = [
 export default function TravelPreferences() {
   const [attempted, setAttempted] = useState(false);
   const [choices, setChoices] = useState<Record<string, string>>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [result, setResult] = useState<SearchResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const pending = useRef<AbortController | null>(null);
   const missing = groups.filter(({ name }) => !choices[name]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAttempted(true);
     if (missing.length) {
@@ -180,7 +161,28 @@ export default function TravelPreferences() {
       first?.closest("fieldset")?.scrollIntoView({ block: "start" });
       return;
     }
-    setSubmitted(true);
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setLoading(true);
+    setResult(null);
+    try {
+      const response = await fetch("/api/destinations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mood: choices.mood, region: choices.region }),
+        signal: controller.signal,
+      });
+      const data: SearchResult = await response.json();
+      if (!controller.signal.aborted) setResult(data);
+    } catch {
+      if (!controller.signal.aborted) setResult({ status: "error" });
+    } finally {
+      if (pending.current === controller) {
+        pending.current = null;
+        setLoading(false);
+      }
+    }
   }
 
   return (
@@ -211,7 +213,10 @@ export default function TravelPreferences() {
                     checked={choices[name] === label}
                     onChange={() => {
                       setChoices({ ...choices, [name]: label });
-                      setSubmitted(false);
+                      pending.current?.abort();
+                      pending.current = null;
+                      setLoading(false);
+                      setResult(null);
                     }}
                     aria-invalid={attempted && !choices[name]}
                     aria-describedby={attempted && !choices[name] ? name + "-error" : undefined}
@@ -256,14 +261,68 @@ export default function TravelPreferences() {
         </p>
         <button
           type="submit"
+          disabled={loading}
           className="min-h-12 w-full cursor-pointer rounded-xl bg-sage-600 px-8 text-[15px] text-ivory transition-colors hover:bg-sage-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700 sm:w-auto"
         >
-          나만의 여행지 찾기
+          {loading ? "여행지를 찾고 있어요…" : "나만의 여행지 찾기"}
         </button>
         <p role="status" className="mt-3 text-sm text-sage-800">
-          {submitted && "현재는 여행 조건만 선택할 수 있어요. 아직 여행지 추천은 제공하지 않아요."}
+          {loading && "관광지 정보를 불러오고 있어요."}
+          {result?.status === "success" && `여행지 ${result.places.length}곳을 찾았어요.`}
+          {result?.status === "empty" && "조건에 맞는 여행지가 없어요. 다른 지역이나 기분을 선택해 보세요."}
+          {result?.status === "invalid" && "감정과 여행 지역을 다시 선택해 주세요."}
+          {result?.status === "limit" && "오늘의 관광정보 조회 한도에 도달했어요. 내일 다시 이용해 주세요."}
+          {result?.status === "error" && "관광지 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."}
         </p>
       </div>
+      {result?.status === "success" && (
+        <section className="min-w-0 lg:col-span-12" aria-label="추천 여행지">
+          <h2 className="mb-4 text-xl text-sage-900">지금 마음에 어울리는 여행지</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {result.places.map(place => <PlaceCard key={place.id} place={place} />)}
+          </div>
+          <a href="https://www.data.go.kr/data/15101578/openapi.do" className="mt-4 inline-block text-xs text-muted underline">
+            관광정보 제공 · 한국관광공사 TourAPI
+          </a>
+        </section>
+      )}
     </form>
+  );
+}
+
+function PlaceCard({ place }: { place: Destination }) {
+  const [failed, setFailed] = useState(false);
+  const photo = failed ? null : place.photo;
+  const license = photo?.license === "Type1" ? 1 : 3;
+  return (
+    <article className="min-w-0 overflow-hidden rounded-2xl border border-line bg-ivory-card">
+      {photo ? (
+        <figure>
+          <img
+            className="aspect-[3/2] w-full bg-ivory-soft object-contain"
+            src={photo.url}
+            alt={place.name}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+          />
+          <figcaption className="px-5 pt-3 text-xs text-muted">
+            사진 제공 · 한국관광공사 TourAPI ·{" "}
+            <a className="underline" href={`https://www.kogl.or.kr/info/licenseType${license}.do`}>
+              공공누리 제{license}유형{license === 3 && " (변경 금지)"}
+            </a>
+          </figcaption>
+        </figure>
+      ) : (
+        <div className="flex aspect-[3/2] items-center justify-center bg-sage-50 text-sage-600" aria-hidden="true">
+          <MapPinIcon />
+        </div>
+      )}
+      <div className="p-5">
+        <p className="text-xs text-sage-600">{place.type}</p>
+        <h3 className="mt-1 text-lg text-sage-900">{place.name}</h3>
+        <p className="mt-2 text-sm text-muted">{place.address || "주소 정보가 없어요."}</p>
+      </div>
+    </article>
   );
 }

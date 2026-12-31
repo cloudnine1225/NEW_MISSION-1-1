@@ -31,7 +31,10 @@ function validate(text: string, ids: string[], tone: Tone): ReasonResult {
 }
 
 async function generate(mood: Mood, tone: Tone, places: Destination[]): Promise<ReasonResult> {
-  const key = process.env.GEMINI_API_KEY?.trim();
+  const key = process.env.GEMINI_API_KEY?.trim()
+    .replace(/^GEMINI_API_KEY=\s*/, "")
+    .replace(/^(['"])(.*)\1$/, "$2")
+    .replace(/(?:\\[nr])+$/, "").trim();
   if (!key) return { status: "unavailable", cause: "configuration" };
   const ids = places.map(p => p.id);
   const payload = {
@@ -59,6 +62,16 @@ async function generate(mood: Mood, tone: Tone, places: Destination[]): Promise<
     });
     if (response.status === 429) return { status: "limited" };
     if (!response.ok) {
+      if (response.status === 400) {
+        const error = (await response.json().catch(() => null))?.error;
+        if (error?.details?.some((item: { reason?: string }) => item.reason === "API_KEY_INVALID")
+          || /api key not valid|invalid api key/i.test(error?.message)) {
+          return { status: "unavailable", cause: "invalid_key" };
+        }
+        if (/location is not supported|free tier is not available/i.test(error?.message)) {
+          return { status: "unavailable", cause: "region" };
+        }
+      }
       const cause = response.status >= 500 ? "provider"
         : [401, 403].includes(response.status) ? "access" : "request";
       return { status: "unavailable", cause };

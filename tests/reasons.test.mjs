@@ -41,6 +41,12 @@ test("추천 생성과 실패 처리 (네트워크 요청 없음)", async t => {
   assert.deepEqual(await run("guide"), {status: "unavailable", cause: "connection"});
   mock.mock.mockImplementation(async () => new Response("private", {status: 503}));
   assert.deepEqual(await run("guide"), {status: "unavailable", cause: "provider"});
+  process.env.GEMINI_API_KEY = '"test-only"';
+  mock.mock.mockImplementation(async (_, options) => {
+    assert.equal(options.headers["x-goog-api-key"], "test-only");
+    return Response.json({error: {details: [{reason: "API_KEY_INVALID"}], message: "private"}}, {status: 400});
+  });
+  assert.deepEqual(await run("guide"), {status: "unavailable", cause: "invalid_key"});
   mock.mock.mockImplementation(async () => new Response("private", {status: 429}));
   assert.deepEqual(await run("guide"), {status: "limited"});
   const count = mock.mock.callCount();

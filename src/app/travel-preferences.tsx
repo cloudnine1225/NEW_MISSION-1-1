@@ -1,5 +1,7 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
+
 const MOODS = [
   "행복해요",
   "설레요",
@@ -162,12 +164,31 @@ const groups = [
 ] as const;
 
 export default function TravelPreferences() {
+  const [attempted, setAttempted] = useState(false);
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const missing = groups.filter(({ name }) => !choices[name]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAttempted(true);
+    if (missing.length) {
+      const first = event.currentTarget.querySelector<HTMLInputElement>(
+        `input[name="${missing[0].name}"]`
+      );
+      first?.focus({ preventScroll: true });
+      first?.closest("fieldset")?.scrollIntoView({ block: "start" });
+      return;
+    }
+    setSubmitted(true);
+  }
+
   return (
-    <form className="grid gap-4 lg:grid-cols-12">
+    <form noValidate onSubmit={handleSubmit} className="grid gap-4 lg:grid-cols-12">
       {groups.map(({ name, title, icon: Icon, options }, index) => (
         <fieldset
           key={name}
-          className={`min-w-0 rounded-2xl border border-line bg-ivory-card p-4 sm:p-6 ${
+          className={`min-w-0 scroll-mt-24 rounded-2xl border border-line bg-ivory-card p-4 sm:p-6 ${
             name === "mood" ? "lg:col-span-7" : name === "region" ? "lg:col-span-5" : "lg:col-span-12"
           }`}
         >
@@ -187,6 +208,13 @@ export default function TravelPreferences() {
                     name={name}
                     value={label}
                     required
+                    checked={choices[name] === label}
+                    onChange={() => {
+                      setChoices({ ...choices, [name]: label });
+                      setSubmitted(false);
+                    }}
+                    aria-invalid={attempted && !choices[name]}
+                    aria-describedby={attempted && !choices[name] ? name + "-error" : undefined}
                     className="peer sr-only"
                   />
                   <span className={`flex h-full min-h-11 gap-2 border text-sage-800 transition-colors hover:border-sage-500 peer-checked:border-sage-700 peer-checked:bg-sage-600 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sage-700 ${
@@ -213,8 +241,29 @@ export default function TravelPreferences() {
               );
             })}
           </div>
+          {attempted && !choices[name] && (
+            <p id={name + "-error"} role="alert" className="mt-3 text-sm text-[#923f31]">
+              {title} 항목에서 하나를 선택해 주세요.
+            </p>
+          )}
         </fieldset>
       ))}
+      <div className="mt-3 text-center lg:col-span-12">
+        <p className="mb-3 text-sm text-muted" aria-live="polite">
+          {missing.length
+            ? `세 가지 항목을 모두 선택해 주세요. (${3 - missing.length}/3)`
+            : groups.map(({ name }) => choices[name]).join(" · ")}
+        </p>
+        <button
+          type="submit"
+          className="min-h-12 w-full cursor-pointer rounded-xl bg-sage-600 px-8 text-[15px] text-ivory transition-colors hover:bg-sage-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700 sm:w-auto"
+        >
+          나만의 여행지 찾기
+        </button>
+        <p role="status" className="mt-3 text-sm text-sage-800">
+          {submitted && "현재는 여행 조건만 선택할 수 있어요. 아직 여행지 추천은 제공하지 않아요."}
+        </p>
+      </div>
     </form>
   );
 }

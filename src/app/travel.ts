@@ -35,4 +35,5 @@ export type SearchResult =
 
 export type ReasonResult =
   | { status: "ready"; reasons: Record<string, string> }
-  | { status: "limited" | "unavailable" | "malformed" };
+  | { status: "limited" | "malformed" }
+  | { status: "unavailable"; cause?: "configuration" | "access" | "request" | "provider" | "connection" };

@@ -32,7 +32,7 @@ function validate(text: string, ids: string[], tone: Tone): ReasonResult {
 
 async function generate(mood: Mood, tone: Tone, places: Destination[]): Promise<ReasonResult> {
   const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key) return { status: "unavailable" };
+  if (!key) return { status: "unavailable", cause: "configuration" };
   const ids = places.map(p => p.id);
   const payload = {
     systemInstruction: { parts: [{ text: [...prompt.instructions, prompt[tone]].join("\n") }] },
@@ -58,13 +58,17 @@ async function generate(mood: Mood, tone: Tone, places: Destination[]): Promise<
       body: JSON.stringify(payload), signal: AbortSignal.timeout(15000),
     });
     if (response.status === 429) return { status: "limited" };
-    if (!response.ok) return { status: "unavailable" };
+    if (!response.ok) {
+      const cause = response.status >= 500 ? "provider"
+        : [401, 403].includes(response.status) ? "access" : "request";
+      return { status: "unavailable", cause };
+    }
     const data = await response.json().catch(() => null);
     const candidate = data?.candidates?.[0];
     if (candidate?.finishReason !== "STOP") return { status: "malformed" };
     return validate(candidate.content?.parts?.[0]?.text, ids, tone);
   } catch {
-    return { status: "unavailable" };
+    return { status: "unavailable", cause: "connection" };
   }
 }
 

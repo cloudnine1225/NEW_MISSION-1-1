@@ -38,9 +38,9 @@ test("추천 생성과 실패 처리 (네트워크 요청 없음)", async t => {
   mock.mock.mockImplementation(async () => new Response("not JSON"));
   assert.equal((await run("guide")).status, "malformed");
   mock.mock.mockImplementation(async () => { throw new Error("private"); });
-  assert.deepEqual(await run("guide"), {status: "unavailable"});
+  assert.deepEqual(await run("guide"), {status: "unavailable", cause: "connection"});
   mock.mock.mockImplementation(async () => new Response("private", {status: 503}));
-  assert.deepEqual(await run("guide"), {status: "unavailable"});
+  assert.deepEqual(await run("guide"), {status: "unavailable", cause: "provider"});
   mock.mock.mockImplementation(async () => new Response("private", {status: 429}));
   assert.deepEqual(await run("guide"), {status: "limited"});
   const count = mock.mock.callCount();

@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+/*
+ * Gmarket Sans (지마켓 산스)
+ * - 공식 배포처: G마켓 (https://corp.gmarket.com / https://gds.gmarket.co.kr)
+ * - 라이선스: SIL Open Font License 1.1 (개인·기업 영리/비영리 무료, 웹 임베딩 허용)
+ * - 웹폰트 CDN: jsDelivr (fonts-archive/GmarketSans, woff2 우선 + woff 폴백)
+ */
+@font-face {
+  font-family: "Gmarket Sans";
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src:
+    url("https://cdn.jsdelivr.net/gh/fonts-archive/GmarketSans/GmarketSansLight.woff2")
+      format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/fonts-archive/GmarketSans/GmarketSansLight.woff")
+      format("woff");
+}
+
+@font-face {
+  font-family: "Gmarket Sans";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src:
+    url("https://cdn.jsdelivr.net/gh/fonts-archive/GmarketSans/GmarketSansMedium.woff2")
+      format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/fonts-archive/GmarketSans/GmarketSansMedium.woff")
+      format("woff");
+}
+
+@font-face {
+  font-family: "Gmarket Sans";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src:
+    url("https://cdn.jsdelivr.net/gh/fonts-archive/GmarketSans/GmarketSansBold.woff2")
+      format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/fonts-archive/GmarketSans/GmarketSansBold.woff")
+      format("woff");
+}
+
+@theme inline {
+  /* Moodmap Color Palette: Sage Green & Ivory (WCAG-friendly contrast) */
+  --color-ivory: #faf8f3;
+  --color-ivory-soft: #f2efe7;
+  --color-ivory-card: #fffefa;
+  --color-sage-50: #f1f5f0;
+  --color-sage-100: #e3eae1;
+  --color-sage-200: #cbd6c8;
+  --color-sage-300: #a6b9a1;
+  --color-sage-400: #7f987b;
+  --color-sage-500: #5c7559;
+  --color-sage-600: #4c6249;
+  --color-sage-700: #3c4e3a;
+  --color-sage-800: #2b382a;
+  --color-sage-900: #202a20;
+  --color-ink: #2c352c;
+  --color-muted: #505b50;
+  --color-line: #dde2d7;
+
+  /* Typography */
+  --font-sans: "Gmarket Sans", "Apple SD Gothic Neo", "Noto Sans KR",
+    "Malgun Gothic", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.65;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  ::selection {
+    background-color: var(--color-sage-100);
+    color: var(--color-sage-900);
+  }
+}

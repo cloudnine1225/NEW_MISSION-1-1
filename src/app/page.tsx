@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 
 const MOODS = [
   "행복해요",
@@ -36,29 +35,6 @@ const TONES = [
     name: "전문 여행 가이드형",
     description:
       "객관적이고 정보 중심의 말투로 여행지의 특징과 방문 포인트를 안내합니다.",
-  },
-] as const;
-
-const FLOW_STEPS = [
-  {
-    step: "01",
-    title: "현재 감정 선택",
-    description: "지금 마음에 가장 가까운 기분 하나를 고릅니다.",
-  },
-  {
-    step: "02",
-    title: "여행 지역 선택",
-    description: "전국 어디든, 혹은 떠나고 싶은 권역을 선택합니다.",
-  },
-  {
-    step: "03",
-    title: "추천 이유 말투",
-    description: "친구형 또는 가이드형 중 원하는 말투를 고릅니다.",
-  },
-  {
-    step: "04",
-    title: "여행지·혜택 확인",
-    description: "최대 5곳의 국내 여행지와 지원 사업 안내를 살펴봅니다.",
   },
 ] as const;
 
@@ -204,17 +180,6 @@ export default function HomePage() {
               </span>
             </div>
           </div>
-
-          <Link
-            href="/api/"
-            className="inline-flex items-center gap-2 rounded-lg border border-sage-200 bg-ivory-card px-3.5 py-2 text-[13px] font-medium tracking-[-0.01em] text-sage-800 transition-colors hover:border-sage-400 hover:bg-sage-50"
-          >
-            <span
-              className="h-2 w-2 rounded-full bg-sage-500"
-              aria-hidden="true"
-            />
-            <span>서버 상태</span>
-          </Link>
         </div>
       </header>
 
@@ -228,7 +193,7 @@ export default function HomePage() {
                   className="h-1.5 w-1.5 rounded-full bg-sage-500"
                   aria-hidden="true"
                 />
-                기분에 맞는 국내 여행지 추천 · 준비 중
+                기분에 맞는 국내 여행지 추천
               </p>
 
               <h1 className="mt-5 text-[30px] leading-[1.3] font-bold tracking-[-0.03em] text-sage-900 sm:text-[42px] sm:leading-[1.24]">
@@ -241,17 +206,11 @@ export default function HomePage() {
 
               <div className="mt-7 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:gap-3">
                 <a
-                  href="#preview"
+                  href="#preferences"
                   className="inline-flex min-h-[46px] items-center justify-center rounded-xl bg-sage-600 px-6 text-[14px] font-medium tracking-[-0.01em] text-ivory transition-colors hover:bg-sage-700"
                 >
-                  서비스 구성 살펴보기
+                  내 기분 선택하기
                 </a>
-                <Link
-                  href="/api/"
-                  className="inline-flex min-h-[46px] items-center justify-center rounded-xl border border-sage-300 bg-ivory-card px-6 text-[14px] font-medium tracking-[-0.01em] text-sage-800 transition-colors hover:border-sage-500 hover:bg-sage-50"
-                >
-                  API 상태 확인 (/api/)
-                </Link>
               </div>
 
               <dl className="mt-8 grid max-w-md grid-cols-3 gap-3 border-t border-line pt-6">
@@ -265,10 +224,10 @@ export default function HomePage() {
                 </div>
                 <div>
                   <dt className="text-[12px] font-medium tracking-[-0.01em] text-muted">
-                    추천 권역
+                    여행 지역
                   </dt>
                   <dd className="mt-1 text-[16px] font-bold tracking-[-0.02em] text-sage-900">
-                    7개 권역
+                    7가지
                   </dd>
                 </div>
                 <div>
@@ -291,11 +250,11 @@ export default function HomePage() {
                     alt="세이지 그린과 아이보리 톤으로 표현한 대한민국 및 제주도 여행 권역 지도 그래픽"
                     width={800}
                     height={800}
-                    priority
+                    preload
                     className="h-full w-full object-contain mix-blend-multiply"
                   />
                 </div>
-                <figcaption className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/80 px-1 pt-2.5 text-[12px] font-medium tracking-[-0.01em] text-muted">
+                <figcaption className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-line/80 px-1 pt-2.5 text-[12px] font-medium tracking-[-0.01em] text-muted">
                   <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sage-800">
                     <span
                       className="h-2 w-2 rounded-full bg-sage-600"
@@ -304,7 +263,7 @@ export default function HomePage() {
                     전국 무드맵
                   </span>
                   <span className="shrink-0 whitespace-nowrap rounded-md bg-sage-50 px-2.5 py-0.5 text-[12px] font-medium text-sage-700">
-                    6개 권역 · 제주
+                    제주 포함
                   </span>
                 </figcaption>
               </div>
@@ -312,22 +271,10 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Service Preview (Static overview, no live recommendation yet) */}
-        <section id="preview" className="mt-12 scroll-mt-24 sm:mt-14">
-          <div className="mb-6 flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-[12px] font-medium tracking-[0.08em] text-sage-600 uppercase">
-                Service Preview
-              </p>
-              <h2 className="mt-1 text-[22px] leading-[1.35] font-medium tracking-[-0.02em] text-sage-900 sm:text-[25px]">
-                핵심 기능 미리보기
-              </h2>
-            </div>
-            <p className="text-[13px] leading-[1.55] font-medium tracking-[-0.01em] text-muted">
-              실제 추천 기능과 외부 API 연동은 다음 단계에서 연결됩니다.
-            </p>
-          </div>
-
+        <section id="preferences" className="mt-12 scroll-mt-24 sm:mt-14">
+          <h2 className="mb-6 text-[22px] font-medium tracking-[-0.02em] text-sage-900 sm:text-[25px]">
+            어떤 여행을 떠나고 싶으세요?
+          </h2>
           <div className="grid gap-4 lg:grid-cols-12">
             {/* Moods */}
             <article className="flex flex-col rounded-2xl border border-line bg-ivory-card p-6 lg:col-span-7">
@@ -349,7 +296,7 @@ export default function HomePage() {
               </p>
               <ul
                 className="mt-5 flex flex-wrap gap-2"
-                aria-label="지원 예정 감정 목록"
+                aria-label="감정 목록"
               >
                 {MOODS.map((mood) => (
                   <li
@@ -374,7 +321,7 @@ export default function HomePage() {
                   </h3>
                 </div>
                 <span className="shrink-0 rounded-full bg-sage-50 px-3 py-1 text-[12px] font-medium tracking-[-0.01em] text-sage-700">
-                  7개 권역
+                  7가지
                 </span>
               </div>
               <p className="mt-3 text-[14px] leading-[1.65] font-medium tracking-[-0.01em] text-muted">
@@ -382,7 +329,7 @@ export default function HomePage() {
               </p>
               <ul
                 className="mt-5 flex flex-wrap gap-2"
-                aria-label="지원 예정 지역 목록"
+                aria-label="지역 목록"
               >
                 {REGIONS.map((region) => (
                   <li
@@ -406,9 +353,6 @@ export default function HomePage() {
                     3. AI 추천 이유 말투 선택
                   </h3>
                 </div>
-                <span className="text-[13px] font-medium tracking-[-0.01em] text-muted">
-                  장소별 한 문장 추천 이유 · 연동 예정
-                </span>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -437,62 +381,16 @@ export default function HomePage() {
             </article>
           </div>
         </section>
-
-        {/* Flow Section */}
-        <section className="mt-12 rounded-2xl border border-line bg-sage-50/75 p-6 sm:mt-14 sm:p-8">
-          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-[12px] font-medium tracking-[0.08em] text-sage-600 uppercase">
-                How It Works
-              </p>
-              <h2 className="mt-1 text-[22px] leading-[1.35] font-medium tracking-[-0.02em] text-sage-900 sm:text-[24px]">
-                간단한 네 단계로 이용하세요
-              </h2>
-            </div>
-            <p className="text-[13px] font-medium tracking-[-0.01em] text-muted">
-              회원가입 없이 바로 이용할 수 있습니다.
-            </p>
-          </div>
-
-          <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {FLOW_STEPS.map((item) => (
-              <li
-                key={item.step}
-                className="flex flex-col rounded-xl border border-line bg-ivory-card p-5"
-              >
-                <span className="text-[13px] font-bold tracking-[0.04em] text-sage-600">
-                  {item.step}
-                </span>
-                <h3 className="mt-2 text-[15px] leading-[1.45] font-medium tracking-[-0.015em] text-sage-900">
-                  {item.title}
-                </h3>
-                <p className="mt-1.5 text-[13px] leading-[1.65] font-medium tracking-[-0.01em] text-muted">
-                  {item.description}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
       </main>
 
       <footer className="border-t border-line bg-ivory-soft">
         <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-3 px-5 py-6 text-[13px] font-medium tracking-[-0.01em] text-muted sm:px-8 md:flex-row md:items-center">
           <p className="leading-[1.6]">
-            <span className="text-sage-800">Moodmap (무드맵)</span> · 무료
-            API·배포 기반 · 서체{" "}
-            <span className="whitespace-nowrap">
-              Gmarket Sans (SIL OFL 1.1)
-            </span>
+            © 2026 Moodmap (무드맵)
           </p>
-          <div className="flex shrink-0 items-center gap-5 whitespace-nowrap">
-            <Link
-              href="/api/"
-              className="text-sage-700 underline decoration-sage-300 underline-offset-4 transition-colors hover:text-sage-900"
-            >
-              /api/ 상태 확인
-            </Link>
-            <span>© 2026 Moodmap</span>
-          </div>
+          <a href="https://corp.gmarket.com/fonts/" className="hover:underline">
+            Gmarket Sans · SIL Open Font License
+          </a>
         </div>
       </footer>
     </>

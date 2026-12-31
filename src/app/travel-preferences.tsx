@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 
-import { MOODS, REGIONS, type Destination, type SearchResult } from "./travel";
+import { MOODS, REGIONS, type Destination, type ReasonResult, type SearchResult } from "./travel";
 
 const TONES = [
   {
@@ -146,6 +146,7 @@ export default function TravelPreferences() {
   const [attempted, setAttempted] = useState(false);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [result, setResult] = useState<SearchResult | null>(null);
+  const [ai, setAi] = useState<ReasonResult | null>(null);
   const [loading, setLoading] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const missing = groups.filter(({ name }) => !choices[name]);
@@ -166,17 +167,46 @@ export default function TravelPreferences() {
     pending.current = controller;
     setLoading(true);
     setResult(null);
+    setAi(null);
+    let received = false;
     try {
       const response = await fetch("/api/destinations", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mood: choices.mood, region: choices.region }),
+        headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
+        body: JSON.stringify({
+          mood: choices.mood, region: choices.region,
+          tone: TONES.find(tone => tone.name === choices.tone)?.id,
+        }),
         signal: controller.signal,
       });
-      const data: SearchResult = await response.json();
-      if (!controller.signal.aborted) setResult(data);
+      if (!response.body || !response.headers.get("content-type")?.includes("application/x-ndjson")) {
+        const data: SearchResult = await response.json();
+        if (!controller.signal.aborted) setResult(data);
+        return;
+      }
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      while (!controller.signal.aborted) {
+        const { value, done } = await reader.read();
+        if (controller.signal.aborted) return;
+        if (done) throw new Error();
+        const lines = (buffer + value).split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!received) {
+            setResult(JSON.parse(line));
+            received = true;
+          } else {
+            setAi(JSON.parse(line));
+            return;
+          }
+        }
+      }
     } catch {
-      if (!controller.signal.aborted) setResult({ status: "error" });
+      if (!controller.signal.aborted) {
+        if (received) setAi({ status: "unavailable" });
+        else setResult({ status: "error" });
+      }
     } finally {
       if (pending.current === controller) {
         pending.current = null;
@@ -217,6 +247,7 @@ export default function TravelPreferences() {
                       pending.current = null;
                       setLoading(false);
                       setResult(null);
+                      setAi(null);
                     }}
                     aria-invalid={attempted && !choices[name]}
                     aria-describedby={attempted && !choices[name] ? name + "-error" : undefined}
@@ -264,10 +295,10 @@ export default function TravelPreferences() {
           disabled={loading}
           className="min-h-12 w-full cursor-pointer rounded-xl bg-sage-600 px-8 text-[15px] text-ivory transition-colors hover:bg-sage-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700 sm:w-auto"
         >
-          {loading ? "여행지를 찾고 있어요…" : "나만의 여행지 찾기"}
+          {loading ? (result ? "추천 이유를 쓰고 있어요…" : "여행지를 찾고 있어요…") : "나만의 여행지 찾기"}
         </button>
         <p role="status" className="mt-3 text-sm text-sage-800">
-          {loading && "관광지 정보를 불러오고 있어요."}
+          {loading && !result && "관광지 정보를 불러오고 있어요."}
           {result?.status === "success" && `여행지 ${result.places.length}곳을 찾았어요.`}
           {result?.status === "empty" && "조건에 맞는 여행지가 없어요. 다른 지역이나 기분을 선택해 보세요."}
           {result?.status === "invalid" && "감정과 여행 지역을 다시 선택해 주세요."}
@@ -278,8 +309,19 @@ export default function TravelPreferences() {
       {result?.status === "success" && (
         <section className="min-w-0 lg:col-span-12" aria-label="추천 여행지">
           <h2 className="mb-4 text-xl text-sage-900">지금 마음에 어울리는 여행지</h2>
+          <div role="status" className="mb-4 text-sm text-sage-700">
+            {loading && !ai && "AI가 선택한 말투로 여행지마다 어울리는 이유를 쓰고 있어요."}
+            {ai?.status === "ready" && Object.keys(ai.reasons).length < result.places.length &&
+              "일부 여행지의 AI 추천 이유를 만들지 못했어요."}
+            {ai?.status === "limited" && "AI 사용 한도에 도달해 추천 이유를 만들지 못했어요. 여행지 정보는 아래에서 확인하세요."}
+            {(ai?.status === "malformed" || ai?.status === "unavailable") &&
+              "AI 추천 이유를 만들지 못했어요. 여행지 정보는 그대로 확인할 수 있어요."}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            {result.places.map(place => <PlaceCard key={place.id} place={place} />)}
+            {result.places.map(place => (
+              <PlaceCard key={place.id} place={place}
+                reason={ai?.status === "ready" ? ai.reasons[place.id] : undefined} />
+            ))}
           </div>
           <a href="https://www.data.go.kr/data/15101578/openapi.do" className="mt-4 inline-block text-xs text-muted underline">
             관광정보 제공 · 한국관광공사 TourAPI
@@ -290,7 +332,7 @@ export default function TravelPreferences() {
   );
 }
 
-function PlaceCard({ place }: { place: Destination }) {
+function PlaceCard({ place, reason }: { place: Destination; reason?: string }) {
   const [failed, setFailed] = useState(false);
   const photo = failed ? null : place.photo;
   const license = photo?.license === "Type1" ? 1 : 3;
@@ -322,6 +364,14 @@ function PlaceCard({ place }: { place: Destination }) {
         <p className="text-xs text-sage-600">{place.type}</p>
         <h3 className="mt-1 text-lg text-sage-900">{place.name}</h3>
         <p className="mt-2 text-sm text-muted">{place.address || "주소 정보가 없어요."}</p>
+        {reason && (
+          <div className="mt-4 rounded-xl bg-sage-50 p-4 text-sage-800">
+            <p className="flex items-center gap-1.5 text-xs text-sage-600">
+              <ChatIcon /> AI 추천 이유
+            </p>
+            <p className="mt-1.5 text-sm leading-6">{reason}</p>
+          </div>
+        )}
       </div>
     </article>
   );

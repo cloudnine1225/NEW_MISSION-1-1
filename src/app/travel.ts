@@ -32,3 +32,7 @@ export type Destination = {
 export type SearchResult =
   | { status: "success"; places: Destination[] }
   | { status: "empty" | "error" | "limit" | "invalid" };
+
+export type ReasonResult =
+  | { status: "ready"; reasons: Record<string, string> }
+  | { status: "limited" | "unavailable" | "malformed" };

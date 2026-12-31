@@ -1,0 +1,220 @@
+"use client";
+
+const MOODS = [
+  "행복해요",
+  "설레요",
+  "사랑이 가득해요",
+  "활력이 넘쳐요",
+  "지쳤어요",
+  "답답해요",
+  "외로워요",
+  "마음이 복잡해요",
+  "호기심이 생겨요",
+  "평온해요",
+] as const;
+
+const REGIONS = [
+  "전국 어디든",
+  "수도권",
+  "강원도",
+  "충청도",
+  "전라도",
+  "경상도",
+  "제주도",
+] as const;
+
+const TONES = [
+  {
+    id: "friend",
+    name: "친근한 여행 친구",
+    description:
+      "따뜻하고 친근한 말투로 지금의 기분에 어울리는 여행지를 편안하게 소개합니다.",
+  },
+  {
+    id: "guide",
+    name: "전문 여행 가이드",
+    description:
+      "객관적이고 정보 중심의 말투로 여행지의 특징과 방문 포인트를 안내합니다.",
+  },
+] as const;
+
+function IconBadge({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sage-100 bg-sage-50 text-sage-600"
+      aria-hidden="true"
+    >
+      {children}
+    </span>
+  );
+}
+
+function MoodIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2" />
+      <circle cx="9.2" cy="9.8" r="0.7" fill="currentColor" stroke="none" />
+      <circle cx="14.8" cy="9.8" r="0.7" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function MapPinIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 1 1 13 0C18.5 15.4 12 21 12 21Z" />
+      <circle cx="12" cy="10.5" r="2.3" />
+    </svg>
+  );
+}
+
+function ChatIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.1a.5.5 0 0 1-.8-.4V17H6.5A2.5 2.5 0 0 1 4 14.5v-8Z" />
+      <path d="M8.5 9.5h7" />
+      <path d="M8.5 13h4.5" />
+    </svg>
+  );
+}
+
+function HeartIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 20s-7-4.5-7-10.1a4.2 4.2 0 0 1 7-3.1 4.2 4.2 0 0 1 7 3.1C19 15.5 12 20 12 20Z" />
+    </svg>
+  );
+}
+
+function CompassIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1Z" />
+    </svg>
+  );
+}
+
+// 감정마다 다른 선 아이콘을 같은 크기와 두께로 그린다.
+const moodPaths: Record<(typeof MOODS)[number], string> = {
+  행복해요: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 10v1m8-1v1M8 15q4 5 8 0",
+  설레요: "M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3ZM19 2v6m-3-3h6",
+  "사랑이 가득해요": "M12 21 4 13C-3 5 7 0 12 7C17 0 27 5 20 13Z",
+  "활력이 넘쳐요": "M14 2 4 14h7l-1 8 10-12h-7Z",
+  지쳤어요: "M3 8h16v9H3zM22 11v3M6 11v3",
+  답답해요: "M2 9h11a3 3 0 1 0-3-3M2 13h17a2 2 0 1 0-2-2M4 17h8a2 2 0 1 1-2 2",
+  외로워요: "M20 16A10 10 0 0 1 8 3a10 10 0 1 0 12 13Z",
+  "마음이 복잡해요": "M2 16C8-3 19 3 12 15S0 8 13 9 21 20 16 18 18 6 22 6",
+  "호기심이 생겨요": "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
+  평온해요: "M12 21Q3 21 2 10Q12 11 12 21Q21 21 22 10Q12 11 12 21M8 12Q8 7 12 3Q16 7 16 12",
+};
+
+const groups = [
+  { name: "mood", title: "현재 감정", icon: MoodIcon, options: MOODS },
+  { name: "region", title: "여행 지역", icon: MapPinIcon, options: REGIONS },
+  { name: "tone", title: "AI 추천 말투", icon: ChatIcon, options: TONES },
+] as const;
+
+export default function TravelPreferences() {
+  return (
+    <form className="grid gap-4 lg:grid-cols-12">
+      {groups.map(({ name, title, icon: Icon, options }, index) => (
+        <fieldset
+          key={name}
+          className={`min-w-0 rounded-2xl border border-line bg-ivory-card p-4 sm:p-6 ${
+            name === "mood" ? "lg:col-span-7" : name === "region" ? "lg:col-span-5" : "lg:col-span-12"
+          }`}
+        >
+          <legend className="sr-only">{title} 선택 (필수)</legend>
+          <div aria-hidden="true" className="flex items-center gap-2.5 text-[17px] text-sage-900">
+            <IconBadge><Icon /></IconBadge>
+            {index + 1}. {title} 선택
+          </div>
+          <div className={name === "tone" ? "mt-5 grid gap-3 sm:grid-cols-2" : "mt-5 flex flex-wrap gap-2"}>
+            {options.map((option) => {
+              const tone = typeof option === "string" ? null : option;
+              const label = typeof option === "string" ? option : option.name;
+              return (
+                <label key={label} className="relative cursor-pointer">
+                  <input
+                    type="radio"
+                    name={name}
+                    value={label}
+                    required
+                    className="peer sr-only"
+                  />
+                  <span className={`flex h-full min-h-11 gap-2 border text-sage-800 transition-colors hover:border-sage-500 peer-checked:border-sage-700 peer-checked:bg-sage-600 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sage-700 ${
+                    tone ? "items-start rounded-xl border-line bg-sage-50/60 p-4 sm:p-5" :
+                    "items-center rounded-lg px-3 py-2 text-[13px] " + (name === "mood" ? "border-sage-200 bg-sage-50/70" : "border-line bg-ivory")
+                  }`}>
+                    {name === "mood" && (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d={moodPaths[label as keyof typeof moodPaths]} />
+                      </svg>
+                    )}
+                    {tone ? (
+                      <>
+                        <IconBadge>{tone.id === "friend" ? <HeartIcon /> : <CompassIcon />}</IconBadge>
+                        <span className="text-[15px]">
+                          {label}
+                          <span className="mt-1.5 block text-[14px]">{tone.description}</span>
+                        </span>
+                      </>
+                    ) : label}
+                  </span>
+                  <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 hidden size-4 rounded-full bg-sage-800 text-center text-xs text-white peer-checked:block">✓</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      ))}
+    </form>
+  );
+}

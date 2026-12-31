@@ -483,7 +483,6 @@ export default function HomePage() {
             <span className="whitespace-nowrap">
               Gmarket Sans (SIL OFL 1.1)
             </span>
-            <span className="block">자동 배포 테스트 중</span>
           </p>
           <div className="flex shrink-0 items-center gap-5 whitespace-nowrap">
             <Link

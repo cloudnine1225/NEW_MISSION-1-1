@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { createContext, useContext, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { MOODS, REGIONS, type Destination, type ReasonResult, type SearchResult } from "./travel";
 
@@ -142,13 +142,93 @@ const groups = [
   { name: "tone", title: "AI 추천 말투", icon: ChatIcon, options: TONES },
 ] as const;
 
-export default function TravelPreferences() {
-  const [attempted, setAttempted] = useState(false);
+function useTravelState() {
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [result, setResult] = useState<SearchResult | null>(null);
   const [ai, setAi] = useState<ReasonResult | null>(null);
   const [loading, setLoading] = useState(false);
   const pending = useRef<AbortController | null>(null);
+  function choose(name: string, label: string) {
+    if (choices[name] === label) return;
+    setChoices(previous => ({ ...previous, [name]: label }));
+    pending.current?.abort();
+    pending.current = null;
+    setLoading(false);
+    setResult(null);
+    setAi(null);
+  }
+
+  return { choices, choose, pending, result, setResult, ai, setAi, loading, setLoading };
+}
+
+const TravelContext = createContext<ReturnType<typeof useTravelState> | null>(null);
+
+export function TravelProvider({ children }: { children: ReactNode }) {
+  const state = useTravelState();
+  return <TravelContext.Provider value={state}>{children}</TravelContext.Provider>;
+}
+
+function useTravel() {
+  const state = useContext(TravelContext);
+  if (!state) throw new Error("TravelProvider is required");
+  return state;
+}
+
+// 원본 일러스트의 경로 위 여섯 점을 기준으로 한 백분율 좌표
+const pinPositions: Record<Exclude<(typeof REGIONS)[number], "전국 어디든">, [number, number]> = {
+  수도권: [40.2, 26.4],
+  강원도: [53.2, 30.6],
+  충청도: [45.6, 46.7],
+  전라도: [38.6, 65.8],
+  경상도: [62.1, 54.6],
+  제주도: [33.8, 88.6],
+};
+
+export function RegionPins() {
+  const { choices, choose } = useTravel();
+  const [preview, setPreview] = useState<string | null>(null);
+  return (
+    <div role="group" aria-label="지도에서 여행 지역 선택" className="absolute inset-0">
+      {Object.entries(pinPositions).map(([name, [x, y]]) => {
+        const selected = choices.region === name;
+        const visible = (preview ?? choices.region) === name;
+        return (
+          <button
+            type="button"
+            key={name}
+            aria-label={name}
+            aria-pressed={selected}
+            style={{ left: x + "%", top: y + "%" }}
+            className="absolute grid aspect-square w-[13%] max-w-11 -translate-x-1/2 -translate-y-1/2 touch-manipulation cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-sage-800"
+            onPointerEnter={event => {
+              if (event.pointerType === "mouse") setPreview(name);
+            }}
+            onPointerLeave={() => setPreview(null)}
+            onFocus={() => setPreview(name)}
+            onBlur={() => setPreview(null)}
+            onClick={() => {
+              setPreview(null);
+              choose("region", name);
+            }}
+          >
+            <span aria-hidden="true" className={`rounded-full border-2 border-ivory shadow-sm transition-colors ${
+              selected ? "size-4 bg-sage-800 ring-4 ring-sage-600/30" : "size-3.5 bg-sage-600"
+            }`} />
+            {visible && (
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-[calc(50%+12px)] z-1 whitespace-nowrap rounded-lg bg-sage-800 px-2.5 py-1 text-xs text-ivory shadow-sm">
+                {name}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function TravelPreferences() {
+  const [attempted, setAttempted] = useState(false);
+  const { choices, choose, pending, result, setResult, ai, setAi, loading, setLoading } = useTravel();
   const missing = groups.filter(({ name }) => !choices[name]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -241,14 +321,7 @@ export default function TravelPreferences() {
                     value={label}
                     required
                     checked={choices[name] === label}
-                    onChange={() => {
-                      setChoices({ ...choices, [name]: label });
-                      pending.current?.abort();
-                      pending.current = null;
-                      setLoading(false);
-                      setResult(null);
-                      setAi(null);
-                    }}
+                    onChange={() => choose(name, label)}
                     aria-invalid={attempted && !choices[name]}
                     aria-describedby={attempted && !choices[name] ? name + "-error" : undefined}
                     className="peer sr-only"

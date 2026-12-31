@@ -1,5 +1,5 @@
 import Image from "next/image";
-import TravelPreferences from "./travel-preferences";
+import TravelPreferences, { RegionPins, TravelProvider } from "./travel-preferences";
 
 function BrandMark() {
   return (
@@ -26,7 +26,7 @@ function BrandMark() {
 
 export default function HomePage() {
   return (
-    <>
+    <TravelProvider>
       <header className="sticky top-0 z-10 border-b border-line bg-ivory/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-8">
           <div className="flex items-center gap-2.5">
@@ -87,7 +87,7 @@ export default function HomePage() {
                     여행 지역
                   </dt>
                   <dd className="mt-1 text-[16px] font-bold tracking-[-0.02em] text-sage-900">
-                    7가지
+                    전국
                   </dd>
                 </div>
                 <div>
@@ -113,6 +113,7 @@ export default function HomePage() {
                     preload
                     className="h-full w-full object-contain mix-blend-multiply"
                   />
+                  <RegionPins />
                 </div>
                 <figcaption className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-line/80 px-1 pt-2.5 text-[12px] font-medium tracking-[-0.01em] text-muted">
                   <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sage-800">
@@ -149,6 +150,6 @@ export default function HomePage() {
           </a>
         </div>
       </footer>
-    </>
+    </TravelProvider>
   );
 }
